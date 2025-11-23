@@ -1,0 +1,6 @@
+video_filename,text_block,font_family,font_size,line_height,text_color,shadow_x,shadow_y,text_x,text_y,logo_filename,logo_x,logo_y,logo_scale,preset
+sample_video_1.mp4,"Welcome to
+Reels Editor",Inter,72,1.12,#FFFFFF,2,2,540,1700,sample_logo.png,900,1840,0.8,reel-default
+sample_video_2.mp4,"Create Amazing
+Vertical Videos",Inter,64,1.12,#FFFFFF,3,3,540,1650,sample_logo.png,850,1820,0.7,reel-default
+

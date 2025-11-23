@@ -1,0 +1,55 @@
+[
+  {
+    "input_filename": "sample_video_1.mp4",
+    "output_filename": "sample_video_1__reel__default__1080x1920__1700000000000.mp4",
+    "duration": 15.5,
+    "overlays": {
+      "text": {
+        "value": "Welcome to\nReels Editor",
+        "fontFamily": "Inter",
+        "fontSize": 72,
+        "position": {
+          "x": 540,
+          "y": 1700
+        }
+      },
+      "logo": {
+        "filename": "sample_logo.png",
+        "position": {
+          "x": 900,
+          "y": 1840
+        },
+        "scale": 0.8
+      }
+    },
+    "status": "done",
+    "processedAt": "2024-01-15T10:30:00.000Z"
+  },
+  {
+    "input_filename": "sample_video_2.mp4",
+    "output_filename": "sample_video_2__reel__default__1080x1920__1700000001000.mp4",
+    "duration": 20.3,
+    "overlays": {
+      "text": {
+        "value": "Create Amazing\nVertical Videos",
+        "fontFamily": "Inter",
+        "fontSize": 64,
+        "position": {
+          "x": 540,
+          "y": 1650
+        }
+      },
+      "logo": {
+        "filename": "sample_logo.png",
+        "position": {
+          "x": 850,
+          "y": 1820
+        },
+        "scale": 0.7
+      }
+    },
+    "status": "done",
+    "processedAt": "2024-01-15T10:30:25.000Z"
+  }
+]
+

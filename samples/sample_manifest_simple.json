@@ -1,0 +1,15 @@
+[
+  {
+    "video_filename": "video1.mp4",
+    "caption": "Welcome to our store!\nCheck out our new collection"
+  },
+  {
+    "video_filename": "video2.mp4",
+    "caption": "Summer Sale\n50% off everything"
+  },
+  {
+    "video_filename": "video3.mp4",
+    "caption": "Follow us for more\n@yourhandle"
+  }
+]
+

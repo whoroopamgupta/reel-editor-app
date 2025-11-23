@@ -1,0 +1,39 @@
+[
+  {
+    "video_filename": "sample_video_1.mp4",
+    "text_block": "Welcome to\nReels Editor",
+    "font_family": "Inter",
+    "font_size": 72,
+    "line_height": 1.12,
+    "text_color": "#FFFFFF",
+    "shadow_x": 2,
+    "shadow_y": 2,
+    "text_x": 540,
+    "text_y": 1700,
+    "logo_filename": "sample_logo.png",
+    "logo_x": 900,
+    "logo_y": 1840,
+    "logo_scale": 0.8,
+    "logo_opacity": 1.0,
+    "preset": "reel-default"
+  },
+  {
+    "video_filename": "sample_video_2.mp4",
+    "text_block": "Create Amazing\nVertical Videos",
+    "font_family": "Inter",
+    "font_size": 64,
+    "line_height": 1.12,
+    "text_color": "#FFFFFF",
+    "shadow_x": 3,
+    "shadow_y": 3,
+    "text_x": 540,
+    "text_y": 1650,
+    "logo_filename": "sample_logo.png",
+    "logo_x": 850,
+    "logo_y": 1820,
+    "logo_scale": 0.7,
+    "logo_opacity": 0.9,
+    "preset": "reel-default"
+  }
+]
+
