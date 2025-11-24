@@ -77,7 +77,7 @@ function manifestEntryToOverlays(entry) {
     overlays.text = {
       value: textValue,
       fontFamily: entry.font_family || 'Inter',
-      fontSize: parseInt(entry.font_size) || 64,
+      fontSize: parseInt(entry.font_size) || 70,
       lineHeight: parseFloat(entry.line_height) || 1.12,
       letterSpacing: parseFloat(entry.letter_spacing) || 0,
       color: entry.text_color || '#FFFFFF',
@@ -100,9 +100,9 @@ function manifestEntryToOverlays(entry) {
       filename: entry.logo_filename,
       position: {
         x: parseInt(entry.logo_x) || 900,
-        y: parseInt(entry.logo_y) || 1840
+        y: parseInt(entry.logo_y) || 1440  // 75% of 1920
       },
-      scale: parseFloat(entry.logo_scale) || 0.8,
+      scale: parseFloat(entry.logo_scale) || 0.6,
       opacity: parseFloat(entry.logo_opacity) || 1.0,
       rotation: parseFloat(entry.logo_rotation) || 0
     };
@@ -119,7 +119,7 @@ export function createDefaultOverlays(width = 1080, height = 1920) {
     text: {
       value: '',
       fontFamily: 'Inter',
-      fontSize: 64,
+      fontSize: 70,
       lineHeight: 1.2,
       letterSpacing: 0,
       position: {
@@ -131,12 +131,12 @@ export function createDefaultOverlays(width = 1080, height = 1920) {
     globalText: {
       value: '',
       fontFamily: 'Inter',
-      fontSize: 64,
+      fontSize: 55,
       lineHeight: 1.2,
       letterSpacing: 0,
       position: {
         x: width / 2,
-        y: height * 0.55  // 55% from top (above logo which is at 70%)
+        y: height * 0.68  // 68% from top (above logo which is at 75%)
       },
       rotation: 0
     },

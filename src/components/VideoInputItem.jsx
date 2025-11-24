@@ -35,6 +35,9 @@ export default function VideoInputItem({
   };
   
   const handleOverlayTransform = (newOverlays) => {
+    // Don't update during bulk processing to prevent lag
+    if (isProcessing) return;
+    
     // Update text position
     if (newOverlays.text) {
       onTextChange(item.id, newOverlays.text.value, {

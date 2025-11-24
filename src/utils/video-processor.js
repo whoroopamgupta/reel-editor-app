@@ -10,6 +10,17 @@ export async function processVideo(item, onProgress) {
   const width = 1080;
   const height = 1920;
   
+  let video = null;
+  let videoSrc = null;
+  let canvas = null;
+  let canvasStream = null;
+  let audioStream = null;
+  let finalStream = null;
+  let mediaRecorder = null;
+  let logoImage = null;
+  let logoSrc = null;
+  let animationFrameId = null;
+  
   try {
     // Step 1: Load fonts
     if (overlays.text?.fontFamily) {
@@ -18,8 +29,9 @@ export async function processVideo(item, onProgress) {
     }
     
     // Step 2: Create video element
-    const video = document.createElement('video');
-    video.src = URL.createObjectURL(file);
+    video = document.createElement('video');
+    videoSrc = URL.createObjectURL(file);
+    video.src = videoSrc;
     video.muted = true;
     video.playsInline = true;
     
@@ -31,15 +43,19 @@ export async function processVideo(item, onProgress) {
     onProgress(10);
     
     // Step 3: Create canvas for rendering
-    const canvas = document.createElement('canvas');
+    canvas = document.createElement('canvas');
     canvas.width = width;
     canvas.height = height;
-    const ctx = canvas.getContext('2d');
+    const ctx = canvas.getContext('2d', { 
+      alpha: false,
+      desynchronized: true // Better performance
+    });
     
     // Step 4: Load logo if present
-    let logoImage = null;
     if (overlays.logo?.file) {
-      logoImage = await loadLogoImage(overlays.logo.file);
+      const result = await loadLogoImage(overlays.logo.file);
+      logoImage = result.img;
+      logoSrc = result.src;
       onProgress(15);
     }
     
@@ -51,19 +67,19 @@ export async function processVideo(item, onProgress) {
     
     const useMP4 = supportsMP4Recording();
     
-    // Get canvas stream
-    const canvasStream = canvas.captureStream(30);
+    // Get canvas stream at 25fps (lower framerate = better performance, less lag)
+    canvasStream = canvas.captureStream(25);
     
     // Get audio from video
-    const audioStream = video.captureStream ? video.captureStream() : null;
+    audioStream = video.captureStream ? video.captureStream() : null;
     const audioTrack = audioStream?.getAudioTracks()[0];
     
     // Merge streams
-    const finalStream = audioTrack 
+    finalStream = audioTrack 
       ? mergeStreams(canvasStream, audioTrack)
       : canvasStream;
     
-    const mediaRecorder = new MediaRecorder(finalStream, {
+    mediaRecorder = new MediaRecorder(finalStream, {
       mimeType,
       videoBitsPerSecond: 5000000 // 5 Mbps
     });
@@ -93,6 +109,10 @@ export async function processVideo(item, onProgress) {
       // Render loop
       const renderFrame = () => {
         if (video.paused || video.ended) {
+          if (animationFrameId) {
+            cancelAnimationFrame(animationFrameId);
+            animationFrameId = null;
+          }
           mediaRecorder.stop();
           return;
         }
@@ -128,17 +148,13 @@ export async function processVideo(item, onProgress) {
         const progress = 20 + (video.currentTime / video.duration) * 50;
         onProgress(Math.round(progress));
         
-        requestAnimationFrame(renderFrame);
+        animationFrameId = requestAnimationFrame(renderFrame);
       };
       
       renderFrame();
     });
     
     onProgress(70);
-    
-    // Clean up video
-    video.pause();
-    URL.revokeObjectURL(video.src);
     
     // Step 7: Generate output filename
     const outputFilename = generateOutputFilename(filename, 'default', width, height);
@@ -176,6 +192,68 @@ export async function processVideo(item, onProgress) {
   } catch (error) {
     console.error('Video processing error:', error);
     throw error;
+  } finally {
+    // CRITICAL: Clean up all resources to prevent memory leaks and lag
+    if (animationFrameId) {
+      cancelAnimationFrame(animationFrameId);
+    }
+    
+    if (video) {
+      video.pause();
+      video.src = '';
+      video.load();
+    }
+    
+    if (videoSrc) {
+      URL.revokeObjectURL(videoSrc);
+    }
+    
+    if (logoSrc) {
+      URL.revokeObjectURL(logoSrc);
+    }
+    
+    if (mediaRecorder && mediaRecorder.state !== 'inactive') {
+      try {
+        mediaRecorder.stop();
+      } catch (e) {
+        // Ignore if already stopped
+      }
+    }
+    
+    // Stop all tracks in all streams
+    if (canvasStream) {
+      canvasStream.getTracks().forEach(track => track.stop());
+    }
+    
+    if (audioStream) {
+      audioStream.getTracks().forEach(track => track.stop());
+    }
+    
+    if (finalStream && finalStream !== canvasStream) {
+      finalStream.getTracks().forEach(track => track.stop());
+    }
+    
+    // Clear canvas
+    if (canvas) {
+      const ctx = canvas.getContext('2d');
+      if (ctx) {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+      }
+      canvas.width = 0;
+      canvas.height = 0;
+    }
+    
+    // Force garbage collection hint
+    logoImage = null;
+    video = null;
+    canvas = null;
+    mediaRecorder = null;
+    canvasStream = null;
+    audioStream = null;
+    finalStream = null;
+    
+    // Give browser time to cleanup before next video (longer delay = better cleanup)
+    await new Promise(resolve => setTimeout(resolve, 500));
   }
 }
 
@@ -185,9 +263,10 @@ export async function processVideo(item, onProgress) {
 async function loadLogoImage(file) {
   return new Promise((resolve, reject) => {
     const img = new Image();
-    img.onload = () => resolve(img);
+    const src = URL.createObjectURL(file);
+    img.onload = () => resolve({ img, src });
     img.onerror = reject;
-    img.src = URL.createObjectURL(file);
+    img.src = src;
   });
 }
 

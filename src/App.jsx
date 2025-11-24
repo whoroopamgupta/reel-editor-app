@@ -13,7 +13,7 @@ function App() {
   const [isProcessing, setIsProcessing] = useState(false);
   const [settings, setSettings] = useState({
     resolution: { width: 1080, height: 1920 },
-    concurrency: 2,
+    concurrency: 1, // Process one video at a time to prevent lag
     lowPowerMode: false,
     defaultFont: 'Inter'
   });
@@ -21,12 +21,12 @@ function App() {
   const [showFFmpegModal, setShowFFmpegModal] = useState(false);
   const [globalLogo, setGlobalLogo] = useState(null);
   const [globalText, setGlobalText] = useState('');
-  const [globalFontSize, setGlobalFontSize] = useState(64);
-  const [captionFontSize, setCaptionFontSize] = useState(64);
-  const [globalLogoScale, setGlobalLogoScale] = useState(0.8);
+  const [globalFontSize, setGlobalFontSize] = useState(55);
+  const [captionFontSize, setCaptionFontSize] = useState(70);
+  const [globalLogoScale, setGlobalLogoScale] = useState(0.6);
   const [captionPositionY, setCaptionPositionY] = useState(25); // Percentage from top
-  const [globalTextPositionY, setGlobalTextPositionY] = useState(55); // Percentage from top
-  const [logoPositionY, setLogoPositionY] = useState(70); // Percentage from top
+  const [globalTextPositionY, setGlobalTextPositionY] = useState(68); // Percentage from top
+  const [logoPositionY, setLogoPositionY] = useState(75); // Percentage from top
   const [showGlobalSettings, setShowGlobalSettings] = useState(false); // Collapsed by default
   
   useEffect(() => {
@@ -219,7 +219,7 @@ function App() {
                 file: logoFile,
                 filename: logoFile.name,
                 position: { x: 900, y: 1840 },
-                scale: 0.8,
+                scale: 0.6,
                 opacity: 1.0,
                 rotation: 0
               }
@@ -549,37 +549,26 @@ function App() {
     
     setIsProcessing(true);
     
-    // Process items with concurrency
-    const concurrency = settings.concurrency;
-    const queue = [...pendingItems];
-    const active = [];
-    
-    while (queue.length > 0 || active.length > 0) {
-      // Start new jobs up to concurrency limit
-      while (active.length < concurrency && queue.length > 0) {
-        const item = queue.shift();
-        const promise = processSingleItem(item);
-        active.push(promise);
-      }
+    // CRITICAL FIX: Process videos ONE AT A TIME in strict sequence
+    // This prevents concurrent canvas rendering which causes lag
+    for (let i = 0; i < pendingItems.length; i++) {
+      const item = pendingItems[i];
+      console.log(`Processing video ${i + 1} of ${pendingItems.length}: ${item.filename}`);
       
-      // Wait for at least one to complete
-      if (active.length > 0) {
-        await Promise.race(active);
-        // Remove completed promises
-        const stillActive = [];
-        for (const p of active) {
-          const settled = await Promise.race([p, Promise.resolve('pending')]);
-          if (settled === 'pending') {
-            stillActive.push(p);
-          }
-        }
-        active.length = 0;
-        active.push(...stillActive);
+      try {
+        await processSingleItem(item);
+        
+        // Give browser 500ms to fully cleanup and garbage collect
+        // This is CRITICAL to prevent lag between videos
+        await new Promise(resolve => setTimeout(resolve, 500));
+      } catch (error) {
+        console.error(`Failed to process ${item.filename}:`, error);
+        // Continue with next video even if one fails
       }
     }
     
     setIsProcessing(false);
-    alert('All videos processed!');
+    alert(`All videos processed! ${pendingItems.length} video(s) completed.`);
   };
   
   const handleBulkDownload = async () => {
@@ -597,6 +586,35 @@ function App() {
       console.error('Bulk download failed:', error);
       alert(`Failed to create ZIP: ${error.message}`);
     }
+  };
+  
+  const handleResetAll = () => {
+    const confirm = window.confirm(
+      'This will reset all processed videos to "pending" status so you can re-process them with updated settings.\n\n' +
+      'Your uploaded videos and settings will remain. Only the processed outputs will be cleared.\n\n' +
+      'Continue?'
+    );
+    
+    if (!confirm) return;
+    
+    setItems(prev => prev.map(item => {
+      // Clean up old output URLs
+      if (item.outputBlobUrl) {
+        URL.revokeObjectURL(item.outputBlobUrl);
+      }
+      
+      return {
+        ...item,
+        status: 'pending',
+        progress: 0,
+        outputBlob: null,
+        outputBlobUrl: null,
+        outputFilename: null,
+        errorMessage: null
+      };
+    }));
+    
+    alert('All videos reset! You can now make changes and re-process them.');
   };
   
   const pendingCount = items.filter(i => i.status === 'pending').length;
@@ -915,12 +933,24 @@ function App() {
               </button>
               
               {doneCount > 0 && (
-                <button
-                  onClick={handleBulkDownload}
-                  className="secondary"
-                >
-                  📦 Download All as ZIP ({doneCount} files)
-                </button>
+                <>
+                  <button
+                    onClick={handleBulkDownload}
+                    className="secondary"
+                    disabled={isProcessing}
+                  >
+                    📦 Download All as ZIP ({doneCount} files)
+                  </button>
+                  
+                  <button
+                    onClick={handleResetAll}
+                    className="secondary"
+                    disabled={isProcessing}
+                    title="Reset all videos to re-process with updated settings"
+                  >
+                    🔄 Reset All Videos
+                  </button>
+                </>
               )}
             </div>
           )}
@@ -940,7 +970,10 @@ function App() {
                         value={settings.resolution.width}
                         onChange={(e) => {
                           const width = parseInt(e.target.value);
-                          const height = width === 1080 ? 1920 : 1280;
+                          let height;
+                          if (width === 1080) height = 1920;
+                          else if (width === 720) height = 1280;
+                          else height = 960; // 540×960
                           setSettings(prev => ({
                             ...prev,
                             resolution: { width, height }
@@ -949,24 +982,24 @@ function App() {
                         className="ml-2"
                       >
                         <option value="1080">1080×1920 (Full HD)</option>
-                        <option value="720">720×1280 (HD, faster)</option>
+                        <option value="720">720×1280 (HD)</option>
+                        <option value="540">540×960 (Fast, less lag)</option>
                       </select>
                     </label>
                     
                     <label className="text-sm ml-3">
                       Concurrency:
-                      <input
-                        type="number"
-                        min="1"
-                        max="3"
+                      <select
                         value={settings.concurrency}
                         onChange={(e) => setSettings(prev => ({
                           ...prev,
                           concurrency: parseInt(e.target.value)
                         }))}
                         className="ml-2"
-                        style={{ width: '60px' }}
-                      />
+                      >
+                        <option value="1">1 (Recommended - No lag)</option>
+                        <option value="2">2 (May cause lag)</option>
+                      </select>
                     </label>
                   </div>
                 </div>

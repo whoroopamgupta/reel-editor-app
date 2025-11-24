@@ -148,13 +148,9 @@ export function getDeviceCapabilities() {
   const isMobile = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent);
   const deviceMemory = navigator.deviceMemory || 4; // Default to 4GB if not available
   
-  // Determine default concurrency
-  let defaultConcurrency = 2;
-  if (isMobile) {
-    defaultConcurrency = 1;
-  } else if (deviceMemory < 4) {
-    defaultConcurrency = 1;
-  }
+  // Always use concurrency of 1 to prevent lag during bulk processing
+  // Processing videos is memory-intensive and running multiple at once causes lag
+  const defaultConcurrency = 1;
   
   return {
     isMobile,
